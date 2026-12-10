@@ -47,34 +47,6 @@ async function runFirebaseMigration(shouldSeed) {
             avatar_url: null,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
-        },
-        {
-            id: 3,
-            role_id: 2,
-            name: 'Prof. Ronaldo Neto Garcia',
-            email: 'ronaldo.garcia@sentry.senai.br',
-            email_lower: 'ronaldo.garcia@sentry.senai.br',
-            password_hash: '$2b$10$yLOzENJEMCjDJwyjAPqlVOpLhbzPQuaWHaLLT2qbruD4RyJpbYc4O',
-            job_title: 'PROFESSOR',
-            institutional_id: 'INST-PROF-005',
-            status: 'ACTIVE',
-            avatar_url: null,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-        },
-        {
-            id: 4,
-            role_id: 2,
-            name: 'Carlos Eduardo (Conta Desativada)',
-            email: 'carlos.inativo@sentry.senai.br',
-            email_lower: 'carlos.inativo@sentry.senai.br',
-            password_hash: '$2b$10$yLOzENJEMCjDJwyjAPqlVOpLhbzPQuaWHaLLT2qbruD4RyJpbYc4O',
-            job_title: 'TECNICO_LAB',
-            institutional_id: 'INST-TEC-099',
-            status: 'INACTIVE',
-            avatar_url: null,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
         }
     ];
 
@@ -86,36 +58,6 @@ async function runFirebaseMigration(shouldSeed) {
             block: 'Bloco Tecnológico',
             description: 'Bancadas de osciloscópios e kits didáticos',
             status: 'ACTIVE',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-        },
-        {
-            id: 2,
-            room_code: 'LAB-DEV-1',
-            name: 'Laboratório de Software 01',
-            block: 'Bloco A',
-            description: 'Laboratório de programação com 30 computadores',
-            status: 'ACTIVE',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-        },
-        {
-            id: 3,
-            room_code: 'SALA-ADM',
-            name: 'Coordenação Pedagógica',
-            block: 'Bloco Central',
-            description: 'Sala de reuniões e arquivos da coordenação',
-            status: 'ACTIVE',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-        },
-        {
-            id: 4,
-            room_code: 'SALA-DEPOSITO-4',
-            name: 'Depósito de Materiais 04',
-            block: 'Bloco C',
-            description: 'Sala desativada para reformas',
-            status: 'INACTIVE',
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
         }
@@ -130,36 +72,6 @@ async function runFirebaseMigration(shouldSeed) {
             api_key_hash: '96ef7f993abb1e091b0adb0406e0bc5b2d824ba783170bd55d0870bec16a569a',
             status: 'ACTIVE',
             connection_status: 'ONLINE',
-            firmware_version: '1.0.0',
-            mac_address: null,
-            ip_address: null,
-            last_heartbeat_at: null,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-        },
-        {
-            id: 2,
-            device_id: 'ESP32-DEV-1',
-            name: 'Controlador Lab Dev 01',
-            room_id: 2,
-            api_key_hash: '5f1e9b960df4ef4663d6ffa04815f5e132b0deb2c81eff558d32f0e25a8dfdfa',
-            status: 'ACTIVE',
-            connection_status: 'ONLINE',
-            firmware_version: '1.0.0',
-            mac_address: null,
-            ip_address: null,
-            last_heartbeat_at: null,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-        },
-        {
-            id: 3,
-            device_id: 'ESP32-ADM',
-            name: 'Controlador Coordenação',
-            room_id: 3,
-            api_key_hash: 'e7125804860c978891c7e94fe78ce84cbdb291f1240616bb5394d8fed7ad0b36',
-            status: 'ACTIVE',
-            connection_status: 'OFFLINE',
             firmware_version: '1.0.0',
             mac_address: null,
             ip_address: null,
@@ -182,16 +94,6 @@ async function runFirebaseMigration(shouldSeed) {
         },
         {
             id: 2,
-            user_id: 3,
-            rfid_uid: '11E2F3A4B5',
-            label: 'Crachá Titular Ronaldo',
-            status: 'ACTIVE',
-            issued_at: new Date().toISOString(),
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-        },
-        {
-            id: 3,
             user_id: 2,
             rfid_uid: '99DEADBEEF',
             label: 'Cartão Provisório Perdido',
@@ -199,39 +101,16 @@ async function runFirebaseMigration(shouldSeed) {
             issued_at: new Date().toISOString(),
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
-        },
-        {
-            id: 4,
-            user_id: 4,
-            rfid_uid: '55AABBCCDD',
-            label: 'Crachá Carlos Inativo',
-            status: 'ACTIVE',
-            issued_at: new Date().toISOString(),
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
         }
     ];
 
     const accessPermissions = [
-        { id: 1, user_id: 2, room_id: 1, status: 'ACTIVE', granted_by_user_id: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
-        { id: 2, user_id: 2, room_id: 2, status: 'ACTIVE', granted_by_user_id: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
-        { id: 3, user_id: 3, room_id: 3, status: 'ACTIVE', granted_by_user_id: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+        { id: 1, user_id: 2, room_id: 1, status: 'ACTIVE', granted_by_user_id: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }
     ];
 
     const notifications = [
         {
             id: 1,
-            title: 'Dispositivo Offline Detectado',
-            message: 'O dispositivo ESP32-ADM da sala Coordenação Pedagógica está sem comunicação recente.',
-            severity: 'WARNING',
-            read_status: 'UNREAD',
-            device_id: 3,
-            room_id: 3,
-            access_log_id: null,
-            created_at: new Date().toISOString()
-        },
-        {
-            id: 2,
             title: 'Sistema SENTRY Inicializado',
             message: 'Serviço de controle de acesso ativo e aguardando solicitações dos ESP32.',
             severity: 'INFO',
@@ -258,51 +137,6 @@ async function runFirebaseMigration(shouldSeed) {
             door_open_confirmed_at: null,
             ip_address: '127.0.0.1',
             created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
-        },
-        {
-            id: 2,
-            request_id: 'REQ-DEMO-002',
-            device_id: 2,
-            room_id: 2,
-            user_id: 2,
-            card_id: 1,
-            device_code_received: 'ESP32-DEV-1',
-            rfid_uid_received: '00A1B2C3D4',
-            decision: 'APPROVED',
-            reason_code: 'ACCESS_GRANTED',
-            door_open_confirmed_at: null,
-            ip_address: '127.0.0.1',
-            created_at: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString()
-        },
-        {
-            id: 3,
-            request_id: 'REQ-DEMO-003',
-            device_id: 1,
-            room_id: 1,
-            user_id: 3,
-            card_id: 2,
-            device_code_received: 'ESP32-ELETRO-A',
-            rfid_uid_received: '11E2F3A4B5',
-            decision: 'DENIED',
-            reason_code: 'NO_ROOM_PERMISSION',
-            door_open_confirmed_at: null,
-            ip_address: '127.0.0.1',
-            created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString()
-        },
-        {
-            id: 4,
-            request_id: 'REQ-DEMO-004',
-            device_id: 1,
-            room_id: 1,
-            user_id: null,
-            card_id: null,
-            device_code_received: 'ESP32-ELETRO-A',
-            rfid_uid_received: '9999999999',
-            decision: 'DENIED',
-            reason_code: 'UNKNOWN_CARD',
-            door_open_confirmed_at: null,
-            ip_address: '127.0.0.1',
-            created_at: new Date(Date.now() - 10 * 60 * 1000).toISOString()
         }
     ];
 
