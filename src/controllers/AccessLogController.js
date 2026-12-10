@@ -81,8 +81,15 @@ class AccessLogController {
             res.write(`event: room_usage\ndata: ${JSON.stringify(eventPayload)}\n\n`);
         };
 
+        const onCardScanned = (eventPayload) => {
+            // Leitura para cadastro de cartão é exclusiva para administradores
+            if (!isAdmin) return;
+            res.write(`event: card_scanned\ndata: ${JSON.stringify(eventPayload)}\n\n`);
+        };
+
         RealtimeService.on('access_log', onAccessLog);
         RealtimeService.on('room_usage', onRoomUsage);
+        RealtimeService.on('card_scanned', onCardScanned);
 
         const keepAliveTimer = setInterval(() => {
             res.write(': ping\n\n');
@@ -92,6 +99,7 @@ class AccessLogController {
             clearInterval(keepAliveTimer);
             RealtimeService.off('access_log', onAccessLog);
             RealtimeService.off('room_usage', onRoomUsage);
+            RealtimeService.off('card_scanned', onCardScanned);
             RealtimeService.unregisterClient(clientToken);
         });
     }

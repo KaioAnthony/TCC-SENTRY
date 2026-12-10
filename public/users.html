@@ -245,40 +245,72 @@
     <div id="modal-card" class="modal-backdrop">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 id="modal-card-title" class="modal-title">Associar Cartão RFID</h3>
+                <h3 id="modal-card-title" class="modal-title">Cadastrar &amp; Vincular Cartão RFID</h3>
                 <button type="button" class="modal-close" onclick="closeCardModal()">✕</button>
             </div>
             <form id="form-card">
                 <div class="modal-body">
                     <input type="hidden" id="card-id">
 
-                    <div class="form-group">
-                        <label class="form-label" for="card-user-id">Usuário Proprietário</label>
-                        <select id="card-user-id" class="form-select" required>
-                            <option value="">Selecione um usuário...</option>
-                        </select>
+                    <!-- Passo 1: Encostar o cartão no leitor ESP32 para capturar o UID -->
+                    <div style="background: rgba(14, 165, 233, 0.06); border: 1px solid rgba(14, 165, 233, 0.25); border-radius: var(--radius-md); padding: 14px; margin-bottom: 16px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+                            <span style="font-size: 0.82rem; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: 0.4px;">
+                                Passo 1 — Leitura do Cartão no ESP32
+                            </span>
+                            <span id="enroll-live-pill" class="status-pill status-offline" style="font-size: 0.68rem;">
+                                Aguardando início
+                            </span>
+                        </div>
+
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+                            <select id="enroll-device-id" class="form-select" style="flex: 1; min-width: 180px;">
+                                <option value="">Qualquer ESP32 disponível</option>
+                            </select>
+                            <button type="button" id="btn-toggle-enroll" class="btn btn-primary btn-sm" onclick="toggleCardEnrollment()">
+                                📡 Aguardar Cartão
+                            </button>
+                        </div>
+
+                        <div id="enroll-status-box" style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">
+                            Clique em <strong>Aguardar Cartão</strong> e encoste o crachá/tag RFID no leitor do ESP32 para capturar o UID automaticamente.
+                        </div>
                     </div>
 
                     <div class="form-group">
                         <label class="form-label" for="card-uid">UID do Cartão RFID (Hexadecimal)</label>
-                        <input type="text" id="card-uid" class="form-input" required placeholder="ex: 00A1B2C3D4" style="text-transform: uppercase; font-family: var(--font-mono);">
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">Lido pelo leitor RFID do ESP32 ou gravador USB (4 a 32 dígitos hexadecimais).</span>
+                        <input type="text" id="card-uid" class="form-input" required placeholder="Encoste o cartão no leitor ou digite o UID (ex: 00A1B2C3D4)" style="text-transform: uppercase; font-family: var(--font-mono);">
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Preenchido automaticamente ao encostar no ESP32 (ou digitado manualmente: 4 a 32 dígitos hex).</span>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                        <div class="form-group">
-                            <label class="form-label" for="card-label">Rótulo / Descrição</label>
-                            <input type="text" id="card-label" class="form-input" placeholder="ex: Crachá Principal">
+                    <!-- Passo 2: Vincular ao usuário existente -->
+                    <div style="border-top: 1px solid var(--border-subtle); padding-top: 14px; margin-top: 14px;">
+                        <div style="font-size: 0.82rem; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px;">
+                            Passo 2 — Vincular ao Usuário Existente
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="card-status">Status do Cartão</label>
-                            <select id="card-status" class="form-select" required>
-                                <option value="ACTIVE">Ativo</option>
-                                <option value="INACTIVE">Inativo</option>
-                                <option value="LOST">Perdido</option>
-                                <option value="REVOKED">Revogado</option>
+                            <label class="form-label" for="card-user-id">Usuário Proprietário</label>
+                            <select id="card-user-id" class="form-select" required>
+                                <option value="">Selecione um usuário...</option>
                             </select>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                            <div class="form-group">
+                                <label class="form-label" for="card-label">Rótulo / Descrição</label>
+                                <input type="text" id="card-label" class="form-input" placeholder="ex: Crachá Principal">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="card-status">Status do Cartão</label>
+                                <select id="card-status" class="form-select" required>
+                                    <option value="ACTIVE">Ativo</option>
+                                    <option value="INACTIVE">Inativo</option>
+                                    <option value="LOST">Perdido</option>
+                                    <option value="REVOKED">Revogado</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -18,4 +18,7 @@ router.post('/heartbeat', deviceAuthMiddleware, DeviceAccessController.handleHea
 // Endpoint para consulta de logs recentes pelo ESP32 (para o painel web local)
 router.get('/recent-logs', deviceAuthMiddleware, DeviceAccessController.getRecentLogs);
 
+// Endpoint para leitura direta de cartão RFID para cadastro no painel
+router.post('/card-scan', deviceAuthMiddleware, DeviceAccessController.handleCardScan);
+
 module.exports = router;

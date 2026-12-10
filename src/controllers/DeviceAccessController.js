@@ -3,6 +3,7 @@ const DeviceModel = require('../models/DeviceModel');
 const AccessLogModel = require('../models/AccessLogModel');
 const RoomUsageModel = require('../models/RoomUsageModel');
 const RealtimeService = require('../services/RealtimeService');
+const EnrollmentService = require('../services/EnrollmentService');
 const { verifyApiKey } = require('../utils/apiKeyUtils');
 const { success, error } = require('../utils/responseHelper');
 
@@ -210,6 +211,48 @@ class DeviceAccessController {
                 logs: rawLogs,
                 device_logs: deviceLogs
             }, 'Logs recentes recuperados do banco de dados com sucesso.');
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    /**
+     * Recebe leitura direta de um cartão RFID enviada pelo ESP32 para cadastro no painel
+     * POST /api/v1/device/card-scan
+     */
+    static async handleCardScan(req, res, next) {
+        try {
+            const { device_id, rfid_uid } = req.body;
+            const apiKey = req.deviceApiKey;
+
+            if (!device_id || !rfid_uid) {
+                return error(res, 'Campos device_id e rfid_uid são obrigatórios.', 400);
+            }
+
+            const cleanUid = String(rfid_uid).trim().toUpperCase();
+            if (!/^[0-9A-F]{4,32}$/i.test(cleanUid)) {
+                return error(res, 'Formato de UID inválido.', 400, 'INVALID_UID_FORMAT');
+            }
+
+            const device = await DeviceModel.findByDeviceId(device_id);
+            if (!device || !verifyApiKey(apiKey, device.api_key_hash)) {
+                return error(res, 'Dispositivo não autenticado.', 401, 'UNAUTHORIZED');
+            }
+
+            if (device.status !== 'ACTIVE') {
+                return error(res, 'Dispositivo inativo.', 403, 'DEVICE_INACTIVE');
+            }
+
+            const ipAddress = req.ip || req.connection.remoteAddress;
+            await DeviceModel.updateHeartbeat(device.id, { ipAddress, connectionStatus: 'ONLINE' });
+
+            const scanEvent = await EnrollmentService.recordScan({
+                device,
+                rfidUid: cleanUid,
+                source: 'device_card_scan'
+            });
+
+            return success(res, scanEvent, 'Leitura de cartão registrada para cadastro.');
         } catch (err) {
             next(err);
         }

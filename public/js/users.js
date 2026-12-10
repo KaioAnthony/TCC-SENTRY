@@ -4,6 +4,11 @@
 
 let usersCache = [];
 let cardsCache = [];
+let devicesCache = [];
+let enrollmentActive = false;
+let enrollmentEventSource = null;
+let enrollmentPollTimer = null;
+let enrollmentStartedAtIso = null;
 
 const CARD_STATUS_META = {
     ACTIVE: { label: 'Ativo', pillClass: 'status-active' },
@@ -16,7 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const user = await initAuth('ADMIN');
     if (!user) return;
 
-    await Promise.all([loadUsers(), loadCards()]);
+    await Promise.all([loadUsers(), loadCards(), loadDevicesForEnrollment()]);
 
     // Filtros de Usuários
     document.getElementById('filter-user-search').addEventListener('input', debounce(loadUsers, 300));
@@ -217,7 +222,7 @@ async function handleSaveUser(e) {
             showToast('Usuário cadastrado com sucesso!', 'success');
         }
         closeUserModal();
-        await Promise.all([loadUsers(), loadCards()]);
+        await Promise.all([loadUsers(), loadCards(), loadDevicesForEnrollment()]);
     } catch (err) {
         showToast(err.message, 'danger');
     }
@@ -316,6 +321,8 @@ function openCardModal(cardId = null, preselectedUserId = null) {
 
     form.reset();
     populateUserSelects(usersCache);
+    populateEnrollmentDevices(devicesCache);
+    resetEnrollmentUi();
 
     if (cardId) {
         const card = cardsCache.find(c => Number(c.id) === Number(cardId));
@@ -331,7 +338,7 @@ function openCardModal(cardId = null, preselectedUserId = null) {
         document.getElementById('card-label').value = card.label || '';
         document.getElementById('card-status').value = card.status || 'ACTIVE';
     } else {
-        title.textContent = 'Associar Cartão RFID';
+        title.textContent = 'Cadastrar & Vincular Cartão RFID';
         submitBtn.textContent = 'Cadastrar Cartão';
         document.getElementById('card-id').value = '';
         document.getElementById('card-status').value = 'ACTIVE';
@@ -349,7 +356,204 @@ function openCardModal(cardId = null, preselectedUserId = null) {
 }
 
 function closeCardModal() {
+    stopCardEnrollment(true);
     document.getElementById('modal-card').classList.remove('open');
+}
+
+// ─── LEITURA DE CARTÃO VIA ESP32 (MODO CADASTRO) ─────────────────────────────
+
+async function loadDevicesForEnrollment() {
+    try {
+        const response = await apiFetch('/devices?status=ACTIVE');
+        devicesCache = response?.data?.devices || [];
+        populateEnrollmentDevices(devicesCache);
+    } catch (err) {
+        console.warn('Não foi possível carregar dispositivos para leitura de cartão:', err.message);
+    }
+}
+
+function populateEnrollmentDevices(devices) {
+    const select = document.getElementById('enroll-device-id');
+    if (!select) return;
+
+    const prevVal = select.value;
+    const options = (devices || []).map(d => {
+        const connLabel = d.connection_status === 'ONLINE' ? 'ONLINE' : 'OFFLINE';
+        const roomInfo = d.room_name ? ` - ${d.room_name}` : '';
+        return `<option value="${escapeHtml(d.device_id)}">${escapeHtml(d.device_id)}${escapeHtml(roomInfo)} (${connLabel})</option>`;
+    }).join('');
+
+    select.innerHTML = `<option value="">Qualquer ESP32 disponível</option>${options}`;
+
+    if (prevVal) {
+        select.value = prevVal;
+    } else {
+        const firstOnline = (devices || []).find(d => d.connection_status === 'ONLINE');
+        if (firstOnline) {
+            select.value = firstOnline.device_id;
+        }
+    }
+}
+
+function resetEnrollmentUi() {
+    stopEnrollmentListeners();
+    enrollmentActive = false;
+    enrollmentStartedAtIso = null;
+
+    const btn = document.getElementById('btn-toggle-enroll');
+    const pill = document.getElementById('enroll-live-pill');
+    const box = document.getElementById('enroll-status-box');
+
+    if (btn) {
+        btn.className = 'btn btn-primary btn-sm';
+        btn.textContent = '📡 Aguardar Cartão';
+    }
+    if (pill) {
+        pill.className = 'status-pill status-offline';
+        pill.innerHTML = 'Aguardando início';
+    }
+    if (box) {
+        box.style.color = 'var(--text-secondary)';
+        box.innerHTML = 'Clique em <strong>Aguardar Cartão</strong> e encoste o crachá/tag RFID no leitor do ESP32 para capturar o UID automaticamente.';
+    }
+}
+
+async function toggleCardEnrollment() {
+    if (enrollmentActive) {
+        await stopCardEnrollment(false);
+        resetEnrollmentUi();
+        return;
+    }
+    await startCardEnrollment();
+}
+
+async function startCardEnrollment() {
+    const deviceId = document.getElementById('enroll-device-id').value || null;
+    const btn = document.getElementById('btn-toggle-enroll');
+    const pill = document.getElementById('enroll-live-pill');
+    const box = document.getElementById('enroll-status-box');
+
+    try {
+        enrollmentStartedAtIso = new Date().toISOString();
+        await apiFetch('/cards/enrollment/start', {
+            method: 'POST',
+            body: { device_id: deviceId }
+        });
+
+        enrollmentActive = true;
+        btn.className = 'btn btn-danger btn-sm';
+        btn.textContent = '✕ Cancelar Leitura';
+
+        pill.className = 'status-pill status-warning';
+        pill.innerHTML = '<span class="pulse-dot"></span> Escutando leitor';
+
+        const alvo = deviceId ? `no leitor <strong>${escapeHtml(deviceId)}</strong>` : 'em qualquer leitor ESP32 online';
+        box.style.color = '#fde68a';
+        box.innerHTML = `⏳ Encoste o cartão RFID ${alvo} agora...`;
+
+        startEnrollmentListeners();
+    } catch (err) {
+        showToast(`Erro ao iniciar leitura: ${err.message}`, 'danger');
+    }
+}
+
+async function stopCardEnrollment(silent = false) {
+    stopEnrollmentListeners();
+    if (!enrollmentActive) return;
+
+    enrollmentActive = false;
+    if (!silent) {
+        try {
+            await apiFetch('/cards/enrollment/stop', { method: 'POST' });
+        } catch (_) {
+            // ignore
+        }
+    } else {
+        apiFetch('/cards/enrollment/stop', { method: 'POST' }).catch(() => {});
+    }
+}
+
+function startEnrollmentListeners() {
+    stopEnrollmentListeners();
+
+    if (typeof EventSource !== 'undefined') {
+        enrollmentEventSource = new EventSource('/api/v1/access-logs/stream', { withCredentials: true });
+        enrollmentEventSource.addEventListener('card_scanned', (event) => {
+            try {
+                const scan = JSON.parse(event.data);
+                handleCardScannedResult(scan);
+            } catch (_) {
+                // ignore malformed SSE
+            }
+        });
+    }
+
+    // Fallback por polling caso SSE seja bloqueado por proxy/rede
+    enrollmentPollTimer = setInterval(async () => {
+        if (!enrollmentActive) return;
+        try {
+            const res = await apiFetch('/cards/enrollment/status');
+            const st = res?.data;
+            if (st?.last_scan && (!enrollmentStartedAtIso || st.last_scan.scanned_at >= enrollmentStartedAtIso)) {
+                handleCardScannedResult(st.last_scan);
+            } else if (st && !st.active && enrollmentActive) {
+                resetEnrollmentUi();
+            }
+        } catch (_) {
+            // ignore transient polling error
+        }
+    }, 1500);
+}
+
+function stopEnrollmentListeners() {
+    if (enrollmentEventSource) {
+        enrollmentEventSource.close();
+        enrollmentEventSource = null;
+    }
+    if (enrollmentPollTimer) {
+        clearInterval(enrollmentPollTimer);
+        enrollmentPollTimer = null;
+    }
+}
+
+function handleCardScannedResult(scan) {
+    if (!scan || !scan.rfid_uid) return;
+
+    stopEnrollmentListeners();
+    enrollmentActive = false;
+
+    const uidInput = document.getElementById('card-uid');
+    const userSelect = document.getElementById('card-user-id');
+    const btn = document.getElementById('btn-toggle-enroll');
+    const pill = document.getElementById('enroll-live-pill');
+    const box = document.getElementById('enroll-status-box');
+
+    uidInput.value = scan.rfid_uid;
+
+    btn.className = 'btn btn-primary btn-sm';
+    btn.textContent = '📡 Ler Outro Cartão';
+
+    if (scan.already_registered && scan.existing_card) {
+        pill.className = 'status-pill status-warning';
+        pill.innerHTML = 'Já cadastrado';
+
+        const owner = scan.existing_card.user_name || 'Outro usuário';
+        box.style.color = 'var(--warning)';
+        box.innerHTML = `⚠️ O cartão <code>${escapeHtml(scan.rfid_uid)}</code> já está vinculado a <strong>${escapeHtml(owner)}</strong> (Status: ${escapeHtml(scan.existing_card.status)}).`;
+        showToast(`Cartão ${scan.rfid_uid} já pertence a ${owner}.`, 'warning');
+    } else {
+        pill.className = 'status-pill status-active';
+        pill.innerHTML = 'Cartão lido';
+
+        const origem = scan.device_id ? ` pelo leitor <strong>${escapeHtml(scan.device_id)}</strong>` : '';
+        box.style.color = 'var(--success)';
+        box.innerHTML = `✅ UID <code>${escapeHtml(scan.rfid_uid)}</code> capturado${origem}! Agora selecione o usuário abaixo para vincular.`;
+        showToast(`Cartão ${scan.rfid_uid} lido com sucesso!`, 'success');
+
+        if (!userSelect.value) {
+            userSelect.focus();
+        }
+    }
 }
 
 async function handleSaveCard(e) {

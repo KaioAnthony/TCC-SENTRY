@@ -7,6 +7,7 @@ const AccessLogModel = require('../models/AccessLogModel');
 const NotificationModel = require('../models/NotificationModel');
 const RoomUsageModel = require('../models/RoomUsageModel');
 const RealtimeService = require('./RealtimeService');
+const EnrollmentService = require('./EnrollmentService');
 const { verifyApiKey } = require('../utils/apiKeyUtils');
 
 class DeviceAuthorizationService {
@@ -137,6 +138,25 @@ class DeviceAuthorizationService {
                         request_id: cleanRequestId,
                         reason_code: 'DEVICE_INACTIVE',
                         log_id: logId
+                    }
+                };
+            }
+
+            // 2.5. Modo Leitura para Cadastro de Cartão (se ativado pelo painel admin)
+            const enrollmentScan = await EnrollmentService.captureIfListening({
+                device,
+                rfidUid: normalizedRfidUid
+            });
+            if (enrollmentScan) {
+                return {
+                    httpStatus: 200,
+                    body: {
+                        decision: 'DENIED',
+                        request_id: cleanRequestId,
+                        reason_code: 'ENROLLMENT_SCAN_CAPTURED',
+                        rfid_uid: normalizedRfidUid,
+                        already_registered: enrollmentScan.already_registered,
+                        message: 'Cartão lido em modo de cadastro. Relé mantido desligado.'
                     }
                 };
             }

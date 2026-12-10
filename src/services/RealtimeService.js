@@ -137,6 +137,13 @@ class RealtimeService extends EventEmitter {
             ...payload
         });
     }
+
+    emitCardScannedEvent(payload) {
+        this.emit('card_scanned', {
+            timestamp: new Date().toISOString(),
+            ...payload
+        });
+    }
 }
 
 module.exports = new RealtimeService();

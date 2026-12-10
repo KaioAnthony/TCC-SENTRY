@@ -7,6 +7,9 @@ const adminMiddleware = require('../middleware/adminMiddleware');
 router.use(authMiddleware, adminMiddleware);
 
 router.get('/', CardController.listCards);
+router.get('/enrollment/status', CardController.getEnrollmentStatus);
+router.post('/enrollment/start', CardController.startEnrollment);
+router.post('/enrollment/stop', CardController.stopEnrollment);
 router.post('/', CardController.createCard);
 router.put('/:id', CardController.updateCard);
 router.patch('/:id/status', CardController.updateCardStatus);

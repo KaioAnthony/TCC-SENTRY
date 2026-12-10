@@ -1,6 +1,7 @@
 const RfidCardModel = require('../models/RfidCardModel');
 const UserModel = require('../models/UserModel');
 const AuditService = require('../services/AuditService');
+const EnrollmentService = require('../services/EnrollmentService');
 const { success, error } = require('../utils/responseHelper');
 
 const VALID_CARD_STATUSES = ['ACTIVE', 'INACTIVE', 'LOST', 'REVOKED'];
@@ -218,6 +219,38 @@ class CardController {
             });
 
             return success(res, { id, status: 'REVOKED' }, 'Cartão RFID revogado com sucesso.');
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    static async startEnrollment(req, res, next) {
+        try {
+            const { device_id, ttl_ms } = req.body || {};
+            const status = EnrollmentService.start({
+                adminUserId: req.user.id,
+                deviceId: device_id || null,
+                ttlMs: ttl_ms
+            });
+            return success(res, status, 'Modo de leitura de cartão ativado. Encoste o cartão no leitor ESP32.');
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    static async stopEnrollment(req, res, next) {
+        try {
+            const status = EnrollmentService.stop();
+            return success(res, status, 'Modo de leitura de cartão encerrado.');
+        } catch (err) {
+            next(err);
+        }
+    }
+
+    static async getEnrollmentStatus(req, res, next) {
+        try {
+            const status = EnrollmentService.getStatus();
+            return success(res, status);
         } catch (err) {
             next(err);
         }
